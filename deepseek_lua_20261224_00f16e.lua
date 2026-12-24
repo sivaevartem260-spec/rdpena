@@ -359,4 +359,64 @@ local tp=Instance.new("Frame"); tp.Size=UDim2.new(1,-170,0,48); tp.Position=UDim
 local sr=Instance.new("TextBox"); sr.Size=UDim2.new(0,300,0,32); sr.Position=UDim2.new(0,16,0,8); sr.BackgroundColor3=K.card; sr.BorderSizePixel=0; sr.PlaceholderText="Поиск..."; sr.Text=""; sr.TextColor3=K.txt; sr.Font=Enum.Font.Gotham; sr.TextSize=14; sr.TextXAlignment=Enum.TextXAlignment.Left; sr.Parent=tp
 local src=Instance.new("UICorner"); src.CornerRadius=UDim.new(0,8); src.Parent=sr
 local spd=Instance.new("UIPadding"); spd.PaddingLeft=UDim.new(0,12); spd.Parent=sr
-local ct=Instance.new("ScrollingFrame"); ct.Size=UDim2.new(1,-170,1,-48); ct.Position=UDim2.new(0,170,0,48); ct.BackgroundTransparency=1; ct.BorderSizePixel=0; ct.ScrollBarThickness=4; ct.CanvasSize=UDim2.new(0,0,0,0); ct.AutomaticCanvasSize=Enum.AutomaticSize.Y; ct.P
+local ct=Instance.new("ScrollingFrame"); ct.Size=UDim2.new(1,-170,1,-48); ct.Position=UDim2.new(0,170,0,48); ct.BackgroundTransparency=1; ct.BorderSizePixel=0; ct.ScrollBarThickness=4; ct.CanvasSize=UDim2.new(0,0,0,0); ct.AutomaticCanvasSize=Enum.AutomaticSize.Y; ct.Plocal cpd=Instance.new("UIPadding"); cpd.PaddingLeft=UDim.new(0,16); cpd.PaddingRight=UDim.new(0,16); cpd.PaddingTop=UDim.new(0,8); cpd.PaddingBottom=UDim.new(0,16); cpd.Parent=ct
+local gr=Instance.new("UIGridLayout"); gr.CellSize=UDim2.new(0.5,-6,0,72); gr.CellPadding=UDim2.new(0,12,0,12); gr.SortOrder=Enum.SortOrder.LayoutOrder; gr.Parent=ct
+local cards={}
+local function add(cat,title,desc,get,set)
+    local c=Instance.new("Frame"); c.BackgroundColor3=K.card; c.BorderSizePixel=0; c.Parent=ct
+    local cc=Instance.new("UICorner"); cc.CornerRadius=UDim.new(0,10); cc.Parent=c
+    local g=Instance.new("UIGradient"); g.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,K.red),ColorSequenceKeypoint.new(1,K.blue)}); g.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.4),NumberSequenceKeypoint.new(1,0.55)}); g.Rotation=25; g.Parent=c
+    local ol=Instance.new("UIStroke"); ol.Color=Color3.fromRGB(80,80,100); ol.Thickness=1; ol.Parent=c
+    local tl=Instance.new("TextLabel"); tl.Size=UDim2.new(1,-16,0,26); tl.Position=UDim2.new(0,8,0,6); tl.BackgroundTransparency=1; tl.Text=title; tl.TextColor3=K.txt; tl.Font=Enum.Font.GothamBold; tl.TextSize=14; tl.TextXAlignment=Enum.TextXAlignment.Left; tl.Parent=c
+    local dl=Instance.new("TextLabel"); dl.Size=UDim2.new(1,-16,0,26); dl.Position=UDim2.new(0,8,0,32); dl.BackgroundTransparency=1; dl.Text=desc; dl.TextColor3=K.txt; dl.TextTransparency=0.35; dl.Font=Enum.Font.Gotham; dl.TextSize=11; dl.TextXAlignment=Enum.TextXAlignment.Left; dl.TextWrapped=true; dl.Parent=c
+    local btn=Instance.new("TextButton"); btn.Size=UDim2.fromScale(1,1); btn.BackgroundTransparency=1; btn.Text=""; btn.Parent=c
+    btn.MouseButton1Click:Connect(function()
+        set(not get())
+        ol.Color=get() and K.acc or Color3.fromRGB(80,80,100)
+        if title=="ESP" then lgui.Enabled=C.ESP; refr() end
+    end)
+    table.insert(cards,{cat=cat,frame=c,title=title})
+    ol.Color=get() and K.acc or Color3.fromRGB(80,80,100)
+end
+add("Combat","Aimbot","Наводит прицел",function() return C.Aim end,function(v) C.Aim=v end)
+add("Combat","WallCheck","Не наводит через стены",function() return C.Wall end,function(v) C.Wall=v end)
+add("Combat","All Red","Красит всех в красный",function() return C.AllRed end,function(v) C.AllRed=v end)
+add("Combat","Hit Feedback","Звук и кристаллы",function() return C.Hit end,function(v) C.Hit=v end)
+add("Combat","Gun Sound","Звук выстрела",function() return C.Gun end,function(v) C.Gun=v end)
+add("Render","ESP","Подсветка + список",function() return C.ESP end,function(v) C.ESP=v end)
+add("Render","Sky","Чёрное небо",function() return C.Sky end,function(v) C.Sky=v; if v then pcall(sky) else rmsky() end end)
+add("Player","Team Check","Игнорировать тиммейтов",function() return C.Team end,function(v) C.Team=v end)
+add("Util","Diagnostic","Вывод ролей (F8)",function() return false end,function() diag() end)
+local function filter(q)
+    q=(q or ""):lower()
+    for _,c in ipairs(cards) do
+        if q=="" or c.title:lower():find(q,1,true) or c.cat:lower():find(q,1,true) then c.frame.Visible=true else c.frame.Visible=false end
+    end
+end
+sr:GetPropertyChangedSignal("Text"):Connect(function() filter(sr.Text) end)
+for nm,b in pairs(cf) do
+    b.MouseButton1Click:Connect(function()
+        for _,c in ipairs(cards) do c.frame.Visible=(c.cat==nm) end
+        sr.Text=""
+    end)
+end
+U.InputBegan:Connect(function(i,gp)
+    if i.UserInputType==Enum.UserInputType.MouseButton2 and not gp then aim=true end
+    if i.KeyCode==Enum.KeyCode.RightShift then mf.Visible=not mf.Visible end
+    if i.KeyCode==Enum.KeyCode.F8 then diag() end
+end)
+U.InputEnded:Connect(function(i)
+    if i.UserInputType==Enum.UserInputType.MouseButton2 then aim=false end
+end)
+R.RenderStepped:Connect(function()
+    fr+=1
+    if C.Aim and aim then local t=tgt(); if t then aimf(t) end end
+    if fr%C.EI==0 then upE() end
+    hits()
+    upF()
+    if D.Dome and D.Dome.Parent then
+        local c=workspace.CurrentCamera
+        if c then D.Dome.CFrame=CFrame.new(c.CFrame.Position) end
+    end
+end)
+print("[RDpena] loaded.")
